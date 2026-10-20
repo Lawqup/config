@@ -162,7 +162,6 @@ return {
 			{ 'williamboman/mason-lspconfig.nvim' },
 		},
 		config = function()
-			local lsp_zero = require('lsp-zero')
 
 			-- lsp_attach is where you enable features that only work
 			-- if there is a language server active in the file
@@ -188,13 +187,15 @@ return {
 					opts)
 				vim.keymap.set({ 'v', 'n' }, 'gA', require("actions-preview").code_actions, opts)
 
-				vim.keymap.set('n', 'gh', '<cmd>lua vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled(), { bufnr })<CR>', opts, "Toggle Inlay Hints")
+				vim.keymap.set('n', 'gh', function()
+					local filter = { bufnr = bufnr }
+					vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled(filter), filter)
+				end, vim.tbl_extend('force', opts, { desc = 'Toggle Inlay Hints' }))
 
 			end
 
-			lsp_zero.extend_lspconfig({
-				sign_text = true,
-				lsp_attach = lsp_attach,
+			vim.lsp.config('*', {
+				on_attach = lsp_attach,
 				capabilities = require('cmp_nvim_lsp').default_capabilities()
 			})
 
@@ -222,56 +223,16 @@ return {
 				}
 			})
 
+			vim.lsp.config('clangd', {
+				cmd = { 'clangd', '--background-index', '--header-insertion=never' },
+			})
+			vim.lsp.config('pylsp', {
+				settings = {
+					pylsp = { plugins = { pycodestyle = { maxLineLength = 120 } } },
+				},
+			})
 			require('mason-lspconfig').setup({
 				ensure_installed = { 'pylsp', 'lua_ls', 'clangd' },
-				handlers = {
-					function(server_name)
-						require('lspconfig')[server_name].setup({})
-					end,
-
-					clangd = function()
-						require("lspconfig").clangd.setup({
-							cmd = {
-								vim.fn.stdpath("data") .. "/lspinstall/cpp/clangd/bin/clangd",
-								"--background-index", "--header-insertion=never"
-							},
-						})
-					end,
-
-					rust_analyzer = function()
-						require("lspconfig").rust_analyzer.setup({
-							settings = {
-								["rust-analyzer"] = {
-									cargo = {
-										allFeatures = true,
-									},
-									-- Optional: Also enable all features for `cargo check` on save
-									checkOnSave = {
-										allFeatures = true,
-										command = "clippy", -- Using clippy is often recommended for more checks
-									},
-								},
-							},
-							cmd = {
-								"/local/home/lawqup/.toolbox/tools/rust-analyzer",
-							},
-						})
-					end,
-
-					pylsp = function()
-						require('lspconfig').pylsp.setup({
-							settings = {
-								pylsp = {
-									plugins = {
-										pycodestyle = {
-											maxLineLength = 120
-										}
-									}
-								}
-							}
-						})
-					end,
-				}
 			})
 		end
 	}
