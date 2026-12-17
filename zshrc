@@ -11,21 +11,8 @@ if [[ "$TERM" == "dumb" ]]; then
     return
 fi
 
-# Lab hosts (mts022/mts023): $HOME is NFS at ~75ms per file operation, so
-# tools, caches and history live on the host-local disk under /local/$USER.
-if [[ -d /local/$USER ]]; then
-    _local=/local/$USER
-    export ZSH=$_local/oh-my-zsh
-    export ZSH_COMPDUMP=$_local/zcompdump
-    export HISTFILE=$_local/zsh_history
-    export XDG_DATA_HOME=$_local/local/share XDG_STATE_HOME=$_local/local/state XDG_CACHE_HOME=$_local/cache
-    export CARGO_HOME=$_local/cargo RUSTUP_HOME=$_local/rustup
-    export STARSHIP_CONFIG=$_local/config/starship.toml STARSHIP_CACHE=$_local/cache/starship
-    path=($_local/local/bin $CARGO_HOME/bin $_local/config/scripts ${path:#$HOME/*})
-fi
-
 # Path to your oh-my-zsh installation.
-export ZSH="${ZSH:-$HOME/.oh-my-zsh}"
+export ZSH="$HOME/.oh-my-zsh"
 
 # export FLYCTL_INSTALL="/home/lawrence/.fly"
 # export PATH="$FLYCTL_INSTALL/bin:$PATH"
@@ -299,12 +286,4 @@ if [ -d "$HOME/.local/bin" ]; then
     *":$HOME/.local/bin:"*) ;;
     *) export PATH="$HOME/.local/bin:$PATH" ;;
   esac
-fi
-
-# Lab hosts: drop the NFS-home (and nonexistent /home) entries added above, so
-# command and function lookups never wait on NFS.
-if [[ -n $_local ]]; then
-    path=(${path:#$HOME/*}); path=(${path:#/home/*})
-    fpath=(${fpath:#$HOME/*})
-    unset _local
 fi
